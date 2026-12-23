@@ -119,6 +119,17 @@
   .panel { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
   .panel h3 { margin: 0 0 4px; font-size: 16px; }
   .panel .sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  .recap-btn {
+    background: linear-gradient(135deg, var(--gold), var(--gold2)); color: #2a1c00; border: none;
+    border-radius: 12px; padding: 11px 16px; font-weight: 700; cursor: pointer; font-size: 14px; white-space: nowrap;
+  }
+  .recap-btn:disabled { opacity: .55; cursor: not-allowed; }
+  .recapbox {
+    background: var(--coach); border: 1px solid var(--line); border-left: 4px solid var(--gold);
+    border-radius: 14px; padding: 15px 17px; margin: 0 0 16px; font-size: 14.5px; line-height: 1.6;
+  }
+  .recapbox .replay { margin-top: 8px; display: inline-block; }
   .res { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; background: var(--bg2); }
   .res .t { font-weight: 600; margin-bottom: 8px; }
   .res .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -211,8 +222,14 @@
   </section>
 
   <section class="panel">
-    <h3>My resolutions</h3>
-    <p class="sub">Save a resolution, then tap the button each day you keep it. Your streak builds up here.</p>
+    <div class="panel-head">
+      <div>
+        <h3>My resolutions</h3>
+        <p class="sub">Save a resolution, then tap the button each day you keep it. Your streak builds up here.</p>
+      </div>
+      <button class="recap-btn" id="recapBtn" type="button">🔊 Weekly voice recap</button>
+    </div>
+    <div class="recapbox" id="recapBox" style="display:none"></div>
     <div id="reslist"></div>
     <div class="empty" id="resempty">Nothing saved yet. When Sankalp helps you shape a resolution, save it here.</div>
   </section>
@@ -307,6 +324,7 @@
   function setBusy(on) {
     busy = on;
     sendBtn.disabled = on; micBtn.disabled = on && !recording;
+    var rc = document.getElementById("recapBtn"); if (rc) rc.disabled = on;
   }
 
   function sendToCoach(userText, lang) {
@@ -608,6 +626,41 @@
     });
   }
   renderRes();
+
+  // ---------- weekly voice recap ----------
+  var recapBtn = $("recapBtn"), recapBox = $("recapBox");
+  function weeklyRecap() {
+    if (busy) return;
+    var r = loadRes();
+    if (!r.length) { toast("Save a resolution first, then I can recap your week."); return; }
+    var lang = (langSel.value !== "auto") ? langSel.value : (currentLang || "en-IN");
+    var lines = r.map(function (x) { return '- "' + x.title + '": ' + x.streak + ' day streak'; }).join("\n");
+    var msg = "Here are my New Year resolutions and how my streaks look this week:\n" + lines
+      + "\n\nGive me a short weekly recap in 3 or 4 sentences in my language. "
+      + "Celebrate what is going well, gently mention what needs attention, and give me one small focus for next week. "
+      + "Speak warmly, like a coach who believes in me. Do not use em dashes.";
+    recapBox.style.display = "block";
+    recapBox.textContent = "Looking at your week…";
+    setBusy(true);
+    api("/api/coach", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", content: msg }], language: lang }),
+    }).then(function (data) {
+      var reply = (data.reply || "You are building something good. Keep going next week.").trim();
+      currentLang = lang;
+      recapBox.innerHTML = "";
+      var p = document.createElement("div"); p.textContent = reply; recapBox.appendChild(p);
+      var rb = document.createElement("button");
+      rb.className = "replay"; rb.type = "button"; rb.textContent = "🔊 Replay";
+      rb.onclick = function () { speak(reply, lang); };
+      recapBox.appendChild(rb);
+      speak(reply, lang);
+    }).catch(function (e) {
+      recapBox.style.display = "none"; toast(e.message);
+    }).finally(function () { setBusy(false); });
+  }
+  recapBtn.onclick = weeklyRecap;
 })();
 </script>
 </body>

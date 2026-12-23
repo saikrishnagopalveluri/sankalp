@@ -135,6 +135,18 @@
     margin-top: 6px; background: transparent; border: 1px dashed var(--line); color: var(--gold);
     border-radius: 10px; padding: 7px 11px; cursor: pointer; font-size: 12.5px;
   }
+  .res .acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .vbtn, .sbtn {
+    background: transparent; border: 1px solid var(--line); color: var(--ink);
+    border-radius: 10px; padding: 9px 12px; cursor: pointer; font-size: 13px;
+  }
+  .vbtn.recing { background: #e23b3b; color: #fff; border-color: #e23b3b; }
+  .ci {
+    margin: 2px 0 12px; padding: 11px 13px; border-radius: 12px; background: var(--coach);
+    border: 1px solid var(--line); font-size: 13.5px; line-height: 1.5;
+  }
+  .ci .q { color: var(--muted); }
+  .ci .a { margin-top: 5px; }
   .toast {
     position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
     background: #000; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px;
@@ -344,9 +356,13 @@
 
   // ---------- recording (WAV, mono 16-bit) ----------
   var recording = false, audioCtx, mediaStream, processor, source, chunks = [], recLen = 0, sampleRate = 44100;
+  var recTarget = null;   // null = main coach; {id, title} = daily check-in
+  var activeMicEl = null; // the button showing the recording state
 
-  function startRec() {
-    if (busy) return;
+  function startRec(target, btnEl) {
+    if (busy || recording) return;
+    recTarget = target || null;
+    activeMicEl = btnEl || micBtn;
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
       mediaStream = stream;
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -362,27 +378,35 @@
       source.connect(processor);
       processor.connect(audioCtx.destination);
       recording = true;
-      micBtn.classList.add("rec"); micBtn.textContent = "⏹";
+      if (activeMicEl === micBtn) { micBtn.classList.add("rec"); micBtn.textContent = "⏹"; }
+      else { activeMicEl.dataset.orig = activeMicEl.textContent; activeMicEl.textContent = "⏹ Stop"; activeMicEl.classList.add("recing"); }
       hint.textContent = "Listening… tap again to stop";
     }).catch(function () {
+      recording = false; recTarget = null;
       toast("I could not reach your microphone. You can type instead.");
     });
+  }
+
+  function resetMicUi() {
+    if (activeMicEl === micBtn) { micBtn.classList.remove("rec"); micBtn.textContent = "🎙️"; }
+    else if (activeMicEl) { activeMicEl.textContent = activeMicEl.dataset.orig || "🎙️ Check in by voice"; activeMicEl.classList.remove("recing"); }
   }
 
   function stopRec() {
     if (!recording) return;
     recording = false;
-    micBtn.classList.remove("rec"); micBtn.textContent = "🎙️";
+    resetMicUi();
     hint.textContent = "Working on it…";
     try { processor.disconnect(); source.disconnect(); } catch (e) {}
     try { mediaStream.getTracks().forEach(function (t){ t.stop(); }); } catch (e) {}
     var wav = encodeWav(mergeChunks(chunks, recLen), sampleRate);
     try { audioCtx.close(); } catch (e) {}
-    if (recLen < sampleRate * 0.4) { hint.textContent = "Tap to speak"; toast("That was too short. Hold a moment longer."); return; }
+    if (recLen < sampleRate * 0.4) { hint.textContent = "Tap to speak"; recTarget = null; toast("That was too short. Hold a moment longer."); return; }
     transcribe(wav);
   }
 
   function transcribe(wavBlob) {
+    var target = recTarget; recTarget = null;
     setBusy(true);
     var form = new FormData();
     form.append("file", wavBlob, "audio.wav");
@@ -392,14 +416,15 @@
       if (!text) { toast("I did not catch that. Try once more."); setBusy(false); return; }
       var lang = data.language_code || (langSel.value === "auto" ? "hi-IN" : langSel.value);
       setBusy(false);
-      sendToCoach(text, lang);
+      if (target) { doCheckin(target, text, lang); }
+      else { sendToCoach(text, lang); }
     }).catch(function (e) {
       hint.textContent = "Tap to speak";
       toast(e.message); setBusy(false);
     });
   }
 
-  micBtn.onclick = function () { recording ? stopRec() : startRec(); };
+  micBtn.onclick = function () { recording ? stopRec() : startRec(null, micBtn); };
 
   function mergeChunks(list, len) {
     var out = new Float32Array(len), off = 0;
@@ -451,6 +476,85 @@
   function delRes(id) {
     saveRes(loadRes().filter(function (x){ return x.id !== id; })); renderRes();
   }
+  var replies = {}; // id -> { you, coach } for the most recent voice check-in
+
+  function doCheckin(target, transcript, lang) {
+    currentLang = lang;
+    setBusy(true);
+    hint.textContent = "Tap to speak";
+    var msg = 'This is my daily check-in for my resolution: "' + target.title + '". '
+      + 'Here is how today went: ' + transcript + '. '
+      + 'Reply in one or two warm sentences in my language. Encourage me to keep the streak going, and do not use em dashes.';
+    api("/api/coach", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", content: msg }], language: lang }),
+    }).then(function (data) {
+      var reply = (data.reply || "Well done for showing up today. Keep it going.").trim();
+      replies[target.id] = { you: transcript, coach: reply };
+      checkIn(target.id); // marks done, bumps streak, and re-renders (which shows the reply)
+      speak(reply, lang);
+    }).catch(function (e) {
+      toast(e.message);
+    }).finally(function () { setBusy(false); });
+  }
+
+  // ---------- shareable progress card ----------
+  function wrapText(ctx, text, x, y, maxW, lh, maxLines) {
+    var words = String(text).split(/\s+/), line = "", lines = [];
+    for (var i = 0; i < words.length; i++) {
+      var test = line ? line + " " + words[i] : words[i];
+      if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = words[i]; }
+      else { line = test; }
+    }
+    if (line) lines.push(line);
+    if (maxLines && lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] += "…"; }
+    for (var j = 0; j < lines.length; j++) ctx.fillText(lines[j], x, y + j * lh);
+    return y + lines.length * lh;
+  }
+
+  function makeCard(item) {
+    var W = 1080, H = 1350, c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    var x = c.getContext("2d");
+    var g = x.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, "#1b1f5c"); g.addColorStop(1, "#0b0d27");
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    // badge
+    x.fillStyle = "#ffcc4d"; x.beginPath(); x.arc(W - 130, 150, 66, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#2a1c00"; x.font = "bold 58px 'Segoe UI', sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText("सं", W - 130, 156);
+    x.textBaseline = "alphabetic"; x.textAlign = "left";
+    // label + title
+    x.fillStyle = "#a9ade0"; x.font = "600 34px 'Segoe UI', sans-serif";
+    x.fillText("MY RESOLUTION", 90, 175);
+    x.fillStyle = "#f3f4ff"; x.font = "bold 64px 'Segoe UI', sans-serif";
+    wrapText(x, item.title, 90, 285, W - 260, 78, 5);
+    // streak
+    x.fillStyle = "#ffcc4d"; x.font = "bold 220px 'Segoe UI', sans-serif";
+    x.fillText(String(item.streak), 86, H - 230);
+    var numW = x.measureText(String(item.streak)).width;
+    x.fillStyle = "#f3f4ff"; x.font = "600 54px 'Segoe UI', sans-serif";
+    x.fillText("day streak", 110 + numW, H - 300);
+    x.fillStyle = "#a9ade0"; x.font = "400 40px 'Segoe UI', sans-serif";
+    x.fillText("kept, one small step at a time", 110 + numW, H - 240);
+    // footer
+    x.fillStyle = "#a9ade0"; x.font = "500 36px 'Segoe UI', sans-serif";
+    x.fillText("Sankalp  ·  built on Sarvam", 90, H - 90);
+    c.toBlob(function (b) {
+      if (!b) { toast("Could not make the card."); return; }
+      var url = URL.createObjectURL(b);
+      var file = (typeof File !== "undefined") ? new File([b], "sankalp-streak.png", { type: "image/png" }) : null;
+      if (navigator.share && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: "My Sankalp streak" }).catch(function () {});
+      } else {
+        var a = document.createElement("a"); a.href = url; a.download = "sankalp-streak.png"; a.click();
+        toast("Card downloaded. Share it and tag @SarvamAI.");
+      }
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    }, "image/png");
+  }
+
   function renderRes() {
     var r = loadRes();
     reslist.innerHTML = "";
@@ -460,20 +564,45 @@
       var el = document.createElement("div");
       el.className = "res";
       var t = document.createElement("div"); t.className = "t"; t.textContent = item.title; el.appendChild(t);
+
+      var rep = replies[item.id];
+      if (rep) {
+        var ci = document.createElement("div"); ci.className = "ci";
+        var q = document.createElement("div"); q.className = "q"; q.textContent = "You: " + rep.you;
+        var a = document.createElement("div"); a.className = "a"; a.textContent = "Sankalp: " + rep.coach;
+        ci.appendChild(q); ci.appendChild(a); el.appendChild(ci);
+      }
+
       var row = document.createElement("div"); row.className = "row";
       var streak = document.createElement("div"); streak.className = "streak";
       streak.innerHTML = "Streak: <b>" + item.streak + "</b> day" + (item.streak === 1 ? "" : "s");
       row.appendChild(streak);
-      var right = document.createElement("div"); right.style.display = "flex"; right.style.gap = "10px"; right.style.alignItems = "center";
+
+      var acts = document.createElement("div"); acts.className = "acts";
       var btn = document.createElement("button");
       btn.className = "check" + (done ? " done" : ""); btn.type = "button";
       btn.textContent = done ? "✓ Done today" : "I did it today";
       if (!done) btn.onclick = function () { checkIn(item.id); };
-      right.appendChild(btn);
+      acts.appendChild(btn);
+
+      var vbtn = document.createElement("button");
+      vbtn.className = "vbtn"; vbtn.type = "button"; vbtn.textContent = "🎙️ Check in by voice";
+      vbtn.onclick = function () {
+        if (recording) { stopRec(); return; }
+        startRec({ id: item.id, title: item.title }, vbtn);
+      };
+      acts.appendChild(vbtn);
+
+      var sbtn = document.createElement("button");
+      sbtn.className = "sbtn"; sbtn.type = "button"; sbtn.textContent = "📤 Share card";
+      sbtn.onclick = function () { makeCard(item); };
+      acts.appendChild(sbtn);
+
       var d = document.createElement("button"); d.className = "del"; d.type = "button"; d.textContent = "Remove";
-      d.onclick = function () { delRes(item.id); };
-      right.appendChild(d);
-      row.appendChild(right);
+      d.onclick = function () { delete replies[item.id]; delRes(item.id); };
+      acts.appendChild(d);
+
+      row.appendChild(acts);
       el.appendChild(row);
       reslist.appendChild(el);
     });

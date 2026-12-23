@@ -116,6 +116,24 @@
   }
   .send:disabled, .mic:disabled { opacity: .55; cursor: not-allowed; }
 
+  .banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 20%, var(--card)), var(--card));
+    border: 1px solid var(--line); border-left: 4px solid var(--gold);
+    border-radius: 16px; padding: 14px 18px; font-size: 14.5px;
+  }
+  .banner-btn {
+    background: var(--gold); color: #2a1c00; border: none; border-radius: 10px;
+    padding: 9px 16px; font-weight: 700; cursor: pointer; font-size: 13.5px; white-space: nowrap;
+  }
+  .remind-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; font-size: 13.5px; color: var(--muted); }
+  .remind-toggle { display: flex; align-items: center; gap: 8px; color: var(--ink); cursor: pointer; }
+  .remind-toggle input { width: 16px; height: 16px; accent-color: var(--gold); }
+  input[type=time] {
+    background: var(--bg2); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px 10px; font-size: 14px;
+  }
+  .remind-note { font-size: 12.5px; }
   .panel { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
   .panel h3 { margin: 0 0 4px; font-size: 16px; }
   .panel .sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
@@ -190,6 +208,11 @@
     <p>Speak in any Indian language. Sankalp turns it into a plan you can actually keep, and checks in with you every day.</p>
   </section>
 
+  <div class="banner" id="dueBanner" style="display:none">
+    <span id="dueMsg"></span>
+    <button class="banner-btn" id="dueJump" type="button">Check in now</button>
+  </div>
+
   <section class="stage">
     <div class="thread" id="thread">
       <div class="empty" id="empty">Tap the mic and tell me one thing you want to change this year.</div>
@@ -230,6 +253,11 @@
       <button class="recap-btn" id="recapBtn" type="button">🔊 Weekly voice recap</button>
     </div>
     <div class="recapbox" id="recapBox" style="display:none"></div>
+    <div class="remind-row" id="remindRow">
+      <label class="remind-toggle"><input type="checkbox" id="remindOn" /> Remind me daily</label>
+      <input type="time" id="remindTime" value="20:00" />
+      <span class="remind-note" id="remindNote">Nudges you while Sankalp is open in your browser.</span>
+    </div>
     <div id="reslist"></div>
     <div class="empty" id="resempty">Nothing saved yet. When Sankalp helps you shape a resolution, save it here.</div>
   </section>
@@ -624,7 +652,84 @@
       el.appendChild(row);
       reslist.appendChild(el);
     });
+    updateBanner();
   }
+
+  // ---------- daily reminders ----------
+  var dueBanner = $("dueBanner"), dueMsg = $("dueMsg"), dueJump = $("dueJump");
+  var remindOn = $("remindOn"), remindTime = $("remindTime"), remindNote = $("remindNote");
+
+  function dueCount() {
+    var tk = todayKey();
+    return loadRes().filter(function (x) { return x.last !== tk; }).length;
+  }
+  function updateBanner() {
+    var n = dueCount();
+    if (!n) { dueBanner.style.display = "none"; return; }
+    dueMsg.textContent = n === 1
+      ? "You have 1 resolution to check in today."
+      : "You have " + n + " resolutions to check in today.";
+    dueBanner.style.display = "flex";
+  }
+  dueJump.onclick = function () {
+    var panel = document.querySelector(".panel");
+    if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  function loadRemind() { try { return JSON.parse(localStorage.getItem("sankalp_remind") || "null"); } catch (e) { return null; } }
+  function saveRemind(v) { try { localStorage.setItem("sankalp_remind", JSON.stringify(v)); } catch (e) {} }
+
+  var rm = loadRemind() || { on: false, time: "20:00" };
+  remindOn.checked = !!rm.on;
+  remindTime.value = rm.time || "20:00";
+
+  function setNote() {
+    if (!rm.on) { remindNote.textContent = "Nudges you while Sankalp is open in your browser."; return; }
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      remindNote.textContent = "On. A reminder shows at " + rm.time + " on days you still need to check in.";
+    } else {
+      remindNote.textContent = "On. Allow notifications so the reminder can reach you.";
+    }
+  }
+  setNote();
+
+  remindOn.onchange = function () {
+    rm.on = remindOn.checked;
+    saveRemind(rm);
+    if (rm.on && typeof Notification !== "undefined" && Notification.permission === "default") {
+      Notification.requestPermission().then(function () { setNote(); });
+    }
+    setNote();
+  };
+  remindTime.onchange = function () {
+    rm.time = remindTime.value || "20:00";
+    saveRemind(rm);
+    setNote();
+  };
+
+  // check every minute: if it is past the chosen time, something is still due, and
+  // we have not already nudged today, show one browser notification.
+  function reminderTick() {
+    if (!rm.on || dueCount() === 0) return;
+    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    var tk = todayKey();
+    var last = ""; try { last = localStorage.getItem("sankalp_remind_last") || ""; } catch (e) {}
+    if (last === tk) return;
+    var now = new Date();
+    var cur = (now.getHours() < 10 ? "0" : "") + now.getHours() + ":" + (now.getMinutes() < 10 ? "0" : "") + now.getMinutes();
+    if (cur < (rm.time || "20:00")) return;
+    var n = dueCount();
+    try {
+      new Notification("Sankalp", {
+        body: n === 1 ? "One resolution is waiting for today's check-in." : n + " resolutions are waiting for today's check-in.",
+        icon: "",
+      });
+      localStorage.setItem("sankalp_remind_last", tk);
+    } catch (e) {}
+  }
+  setInterval(reminderTick, 60000);
+  reminderTick();
+
   renderRes();
 
   // ---------- weekly voice recap ----------

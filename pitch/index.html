@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Sankalp — pitch deck</title>
+<style>
+  :root {
+    --bg: #0e1030; --bg2: #15184a; --card: #1b1f5c; --ink: #f3f4ff;
+    --muted: #a9ade0; --line: #2b2f72; --gold: #ffcc4d; --gold2: #ffb020;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #05061a; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .slide {
+    width: 1280px; height: 720px; position: relative; overflow: hidden;
+    background: radial-gradient(1100px 620px at 82% -12%, var(--bg2), var(--bg));
+    color: var(--ink); padding: 64px 72px; display: flex; flex-direction: column;
+    page-break-after: always;
+  }
+  .slide:last-child { page-break-after: auto; }
+  .kicker { color: var(--gold); font-weight: 700; letter-spacing: 2px; font-size: 16px; text-transform: uppercase; }
+  h1 { font-size: 72px; line-height: 1.05; margin: 10px 0; }
+  h1 span { color: var(--gold); }
+  h2 { font-size: 46px; line-height: 1.12; margin: 8px 0 20px; }
+  .lead { font-size: 26px; color: var(--muted); line-height: 1.5; max-width: 980px; }
+  .badge {
+    width: 92px; height: 92px; border-radius: 22px;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    display: grid; place-items: center; color: #2a1c00; font-weight: 800; font-size: 46px;
+    box-shadow: 0 14px 34px rgba(255,176,32,.4);
+  }
+  .row { display: flex; gap: 22px; align-items: center; }
+  .foot { position: absolute; left: 72px; bottom: 44px; color: var(--muted); font-size: 18px; }
+  .foot b { color: var(--gold); }
+  .page { position: absolute; right: 72px; bottom: 44px; color: var(--muted); font-size: 17px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 12px; }
+  .cards.three { grid-template-columns: 1fr 1fr 1fr; }
+  .c {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px 26px;
+  }
+  .c .ct { font-size: 23px; font-weight: 700; margin-bottom: 8px; }
+  .c .ct .em { font-size: 26px; margin-right: 10px; }
+  .c .cd { font-size: 19px; color: var(--muted); line-height: 1.45; }
+  .pipe { display: flex; align-items: stretch; gap: 14px; margin-top: 26px; flex-wrap: wrap; }
+  .step {
+    flex: 1; min-width: 150px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 20px 18px; text-align: center;
+  }
+  .step .n { color: var(--gold); font-weight: 800; font-size: 15px; letter-spacing: 1px; }
+  .step .s { font-size: 21px; font-weight: 700; margin: 8px 0 6px; }
+  .step .d { font-size: 16px; color: var(--muted); line-height: 1.4; }
+  .arrow { align-self: center; color: var(--gold); font-size: 30px; }
+  .big { font-size: 34px; line-height: 1.4; max-width: 1000px; }
+  .big b { color: var(--gold); }
+  .links { margin-top: 26px; font-size: 25px; line-height: 1.8; }
+  .links b { color: var(--gold); }
+  .pill {
+    display: inline-block; background: var(--card); border: 1px solid var(--line);
+    border-radius: 999px; padding: 9px 18px; font-size: 19px; margin: 6px 10px 0 0; color: var(--muted);
+  }
+  .center { justify-content: center; }
+  .spacer { flex: 1; }
+  .tcols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-top: 18px; }
+  .person { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px; }
+  .person .pn { font-size: 26px; font-weight: 700; }
+  .person .pr { font-size: 19px; color: var(--muted); margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<!-- 1. Title -->
+<section class="slide center">
+  <div class="row" style="margin-bottom: 26px;">
+    <div class="badge">सं</div>
+    <div>
+      <h1><span>Sankalp</span></h1>
+      <div class="lead" style="font-size: 28px; color: var(--ink);">Your New Year resolution, one small step at a time.</div>
+    </div>
+  </div>
+  <div class="lead">A voice-first resolution coach that speaks every Indian language, shapes your goal into a plan, and checks in with you every day.</div>
+  <div class="foot">Sarvam Year-End Hackathon 2026 &nbsp;·&nbsp; <b>Team DOT</b></div>
+</section>
+
+<!-- 2. Problem -->
+<section class="slide">
+  <div class="kicker">The problem</div>
+  <h2>Most resolutions are gone by February.</h2>
+  <div class="cards">
+    <div class="c"><div class="ct"><span class="em">🗣️</span>English-only, text-first</div><div class="cd">Habit apps ask you to type, in English. India thinks and speaks in twenty-plus languages. That gap is friction on day one.</div></div>
+    <div class="c"><div class="ct"><span class="em">📋</span>Generic and cold</div><div class="cd">A checklist does not understand your goal, your setbacks, or your language. There is no one in your corner.</div></div>
+    <div class="c"><div class="ct"><span class="em">📉</span>No daily pull</div><div class="cd">Motivation fades fast. Without a warm, regular nudge, the streak never starts and the goal quietly dies.</div></div>
+    <div class="c"><div class="ct"><span class="em">🔇</span>Not how people talk</div><div class="cd">People want to say what they want to change out loud, and be answered in their own voice, not read a form.</div></div>
+  </div>
+  <div class="foot">Sankalp &nbsp;·&nbsp; <b>Team DOT</b></div>
+  <div class="page">2</div>
+</section>
+
+<!-- 3. Solution -->
+<section class="slide">
+  <div class="kicker">The solution</div>
+  <h2>Say it out loud. Sankalp does the rest.</h2>
+  <div class="big">Speak your resolution in any Indian language. An AI coach turns it into a plan you can keep, checks in with you by voice every day, and keeps your <b>streak</b> alive with gentle reminders and a weekly recap.</div>
+  <div style="margin-top: 28px;">
+    <span class="pill">Voice in, voice out</span>
+    <span class="pill">Twelve Indian languages</span>
+    <span class="pill">Warm daily coaching</span>
+    <span class="pill">Streaks that stick</span>
+  </div>
+  <div class="foot">Sankalp &nbsp;·&nbsp; <b>Team DOT</b></div>
+  <div class="page">3</div>
+</section>
+
+<!-- 4. How it works -->
+<section class="slide">
+  <div class="kicker">How it works</div>
+  <h2>One voice loop, start to finish.</h2>
+  <div class="pipe">
+    <div class="step"><div class="n">STEP 1</div><div class="s">🎙️ You speak</div><div class="d">Tap the mic and say your goal or how today went, in your language.</div></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="n">STEP 2</div><div class="s">Sarvam STT</div><div class="d">Saaras transcribes your speech and detects the language.</div></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="n">STEP 3</div><div class="s">Sarvam LLM</div><div class="d">The coach replies in your language with a plan or encouragement.</div></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="n">STEP 4</div><div class="s">Sarvam TTS</div><div class="d">Bulbul speaks the reply back in a natural Indian voice.</div></div>
+  </div>
+  <div class="big" style="font-size: 24px; margin-top: 30px;">The API key never touches the browser. All three calls run through a Cloudflare Worker that holds the key as a secret.</div>
+  <div class="foot">Sankalp &nbsp;·&nbsp; <b>Team DOT</b></div>
+  <div class="page">4</div>
+</section>
+
+<!-- 5. Features -->
+<section class="slide">
+  <div class="kicker">What it does</div>
+  <h2>A full habit loop, voice-first.</h2>
+  <div class="cards three">
+    <div class="c"><div class="ct"><span class="em">🧭</span>Voice coach</div><div class="cd">Shapes a vague wish into a small, keepable resolution.</div></div>
+    <div class="c"><div class="ct"><span class="em">✅</span>Daily check-ins</div><div class="cd">Check in by tap or by voice, and hear a reply back.</div></div>
+    <div class="c"><div class="ct"><span class="em">🔥</span>Streak tracking</div><div class="cd">Consecutive days build a streak you do not want to break.</div></div>
+    <div class="c"><div class="ct"><span class="em">📤</span>Shareable card</div><div class="cd">A clean streak card to post and tag the community.</div></div>
+    <div class="c"><div class="ct"><span class="em">🔊</span>Weekly voice recap</div><div class="cd">A warm spoken summary of your week across all goals.</div></div>
+    <div class="c"><div class="ct"><span class="em">⏰</span>Daily reminders</div><div class="cd">A nudge at your chosen time on days you still owe a check-in.</div></div>
+  </div>
+  <div class="foot">Sankalp &nbsp;·&nbsp; <b>Team DOT</b></div>
+  <div class="page">5</div>
+</section>
+
+<!-- 6. Built on Sarvam -->
+<section class="slide">
+  <div class="kicker">Built on Sarvam</div>
+  <h2>Three Sarvam products, one experience.</h2>
+  <div class="cards three">
+    <div class="c"><div class="ct">🎧 Speech to Text</div><div class="cd">Saaras transcribes voice in Indian languages and returns the detected language, so the whole app adapts to how you spoke.</div></div>
+    <div class="c"><div class="ct">💬 Chat LLM</div><div class="cd">Sarvam's language model is the coach: it plans, encourages, and recaps, always replying in the user's own language.</div></div>
+    <div class="c"><div class="ct">🗣️ Text to Speech</div><div class="cd">Bulbul speaks every reply back in a natural Indian voice, with a matched speaker per language.</div></div>
+  </div>
+  <div class="big" style="font-size: 23px; margin-top: 28px;">Twelve languages supported, from Hindi and Tamil to Bengali, Marathi and Punjabi. Voice stays Indian end to end.</div>
+  <div class="foot">Sankalp &nbsp;·&nbsp; <b>Team DOT</b></div>
+  <div class="page">6</div>
+</section>
+
+<!-- 7. Why it sticks -->
+<section class="slide">
+  <div class="kicker">Why it sticks</div>
+  <h2>Language, voice, and a loop that pulls you back.</h2>
+  <div class="cards">
+    <div class="c"><div class="ct">Meets you where you are</div><div class="cd">Speaking to people in their own language removes the first and biggest barrier to starting.</div></div>
+    <div class="c"><div class="ct">Voice lowers friction</div><div class="cd">Saying one sentence is easier than typing a form. Lower effort means more days kept.</div></div>
+    <div class="c"><div class="ct">The habit loop</div><div class="cd">Streaks, reminders, and a weekly recap turn a one-time intent into a daily return.</div></div>
+    <div class="c"><div class="ct">Share and belong</div><div class="cd">A streak card turns private progress into something worth posting, pulling others in.</div></div>
+  </div>
+  <div class="foot">Sankalp &nbsp;·&nbsp; <b>Team DOT</b></div>
+  <div class="page">7</div>
+</section>
+
+<!-- 8. Demo & links -->
+<section class="slide">
+  <div class="kicker">Try it</div>
+  <h2>Live, and open source.</h2>
+  <div class="links">
+    <div>🔗 Live app: <b>sankalp.jobscout.workers.dev</b></div>
+    <div>💻 Code: <b>github.com/saikrishnagopalveluri/sankalp</b></div>
+  </div>
+  <div class="big" style="font-size: 24px; margin-top: 34px;">Open it, tap the mic, and say one thing you want to change this year. Sankalp answers in your language and starts your streak.</div>
+  <div class="foot">Sankalp &nbsp;·&nbsp; <b>Team DOT</b></div>
+  <div class="page">8</div>
+</section>
+
+<!-- 9. Team -->
+<section class="slide">
+  <div class="kicker">The team</div>
+  <h2>Team DOT</h2>
+  <div class="tcols">
+    <div class="person"><div class="pn">Veluri Sai Krishna Gopal</div><div class="pr">Build and product</div></div>
+    <div class="person"><div class="pn">Ashish T Bommera</div><div class="pr">Team</div></div>
+    <div class="person"><div class="pn">Kishan J</div><div class="pr">Team</div></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="row" style="gap: 18px;">
+    <div class="badge" style="width: 64px; height: 64px; border-radius: 16px; font-size: 32px;">सं</div>
+    <div class="big" style="font-size: 30px;">Sankalp &nbsp;·&nbsp; <b>one small step at a time.</b></div>
+  </div>
+  <div class="page">9</div>
+</section>
+
+</body>
+</html>
